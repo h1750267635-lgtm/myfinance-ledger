@@ -9,9 +9,10 @@ on:
 
 jobs:
   build:
-    # 注意：macos-latest 目前指向 macOS 26 arm64 镜像，容量紧张时排队 15 分钟后会被系统取消；
-    # macos-15 镜像自带 Xcode 26.0.1–26.3，Runner 更容易抢到（RN 0.89 要求 Xcode >= 26.0、Node >= 22.13）。
-    runs-on: macos-15
+    # 注意：macos-latest 目前指向 macOS 26 arm64 镜像，macos-15 也是 arm64，容量紧张时排队 15 分钟后会被系统取消；
+    # macos-15-intel 是 Intel 镜像（自带 Xcode 26.0.1–26.3），走的池子不同、更容易抢到 Runner。
+    # RN 0.89 要求 Xcode >= 26.0、Node >= 22.13。
+    runs-on: macos-15-intel
     timeout-minutes: 90
     env:
       WITH_SHORTCUT: '1'
