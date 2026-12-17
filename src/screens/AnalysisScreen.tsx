@@ -12,6 +12,7 @@ import { theme, categoryColors } from '../theme';
 import { useThemedStyles } from '../appearance';
 import { showDialog } from '../components/AppDialog';
 import { showToast } from '../components/AppToast';
+import { ModalKeyboardAvoid } from '../components/ModalKeyboardAvoid';
 import { money, percent, parseAmount } from '../format';
 import { Transaction, Budget } from '../types';
 import {
@@ -302,8 +303,9 @@ export default function AnalysisScreen() {
 
       {/* 预算设置弹窗 */}
       <Modal visible={showBudget} transparent animationType="slide" onRequestClose={() => setShowBudget(false)}>
-        <View style={styles.modalMask}>
-          <View style={styles.modalBox}>
+        <ModalKeyboardAvoid>
+          <View style={styles.modalMask}>
+            <ScrollView style={styles.modalBox} contentContainerStyle={styles.modalContent} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
             <Text style={styles.modalTitle}>{selY}年{selM}月 预算</Text>
             <TextInput
               style={[styles.input, !!budgetError && styles.inputError]}
@@ -327,8 +329,9 @@ export default function AnalysisScreen() {
               <TouchableOpacity style={styles.cancelBtn} onPress={() => setShowBudget(false)}><Text style={styles.cancelText}>取消</Text></TouchableOpacity>
               <TouchableOpacity style={styles.okBtn} onPress={saveBudget}><Text style={styles.okText}>保存</Text></TouchableOpacity>
             </View>
+          </ScrollView>
           </View>
-        </View>
+        </ModalKeyboardAvoid>
       </Modal>
     </View>
   );
@@ -376,7 +379,8 @@ const makeStyles = () => StyleSheet.create({
   adviceText: { color: theme.text, fontSize: 13, lineHeight: 22 },
   empty: { textAlign: 'center', color: theme.textSub, padding: 20, fontSize: 13 },
   modalMask: { flex: 1, backgroundColor: '#0008', justifyContent: 'flex-end' },
-  modalBox: { backgroundColor: theme.card, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20 },
+  modalBox: { backgroundColor: theme.card, borderTopLeftRadius: 20, borderTopRightRadius: 20, maxHeight: '85%' },
+  modalContent: { padding: 20 },
   modalTitle: { fontSize: 18, fontWeight: '800', color: theme.text, marginBottom: 14 },
   input: { borderWidth: 1, borderColor: theme.border, borderRadius: 12, padding: 12, marginBottom: 12, color: theme.text },
   inputError: { borderColor: theme.expense },

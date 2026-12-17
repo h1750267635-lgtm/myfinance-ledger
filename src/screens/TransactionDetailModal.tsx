@@ -22,6 +22,7 @@ import { showToast } from '../components/AppToast';
 import { formatDate } from '../aiCommands';
 import { parseAmount, sanitizeAmountInput, money } from '../format';
 import { saveReceiptImage, deleteReceiptImage } from '../receiptStore';
+import { ModalKeyboardAvoid } from '../components/ModalKeyboardAvoid';
 
 interface Props {
   tx: Transaction | null;
@@ -310,7 +311,7 @@ export default function TransactionDetailModal({ tx, visible, onClose, onChanged
             </TouchableOpacity>
           </View>
 
-          <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+          <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} automaticallyAdjustKeyboardInsets keyboardDismissMode="on-drag">
             {isTransfer ? (
               <>
                 <View style={styles.card}>
@@ -574,6 +575,7 @@ export default function TransactionDetailModal({ tx, visible, onClose, onChanged
 
         {/* ---- 账单时间 ---- */}
         <Modal visible={sheet === 'time'} transparent animationType="slide" onRequestClose={() => setSheet(null)} statusBarTranslucent>
+          <ModalKeyboardAvoid>
           <View style={styles.sheetRoot}>
             <Pressable style={styles.sheetBackdrop} onPress={() => setSheet(null)} />
             <View style={styles.sheetPanel}>
@@ -601,10 +603,12 @@ export default function TransactionDetailModal({ tx, visible, onClose, onChanged
               </View>
             </View>
           </View>
+          </ModalKeyboardAvoid>
         </Modal>
 
         {/* ---- 标签 ---- */}
         <Modal visible={sheet === 'tags'} transparent animationType="slide" onRequestClose={() => setSheet(null)} statusBarTranslucent>
+          <ModalKeyboardAvoid>
           <View style={styles.sheetRoot}>
             <Pressable style={styles.sheetBackdrop} onPress={() => setSheet(null)} />
             <View style={styles.sheetPanel}>
@@ -630,6 +634,7 @@ export default function TransactionDetailModal({ tx, visible, onClose, onChanged
               </View>
             </View>
           </View>
+          </ModalKeyboardAvoid>
         </Modal>
 
         {/* ---- 截图大图查看 ---- */}

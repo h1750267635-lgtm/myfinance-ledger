@@ -99,7 +99,7 @@ export default function SettingsScreen() {
 
   return (
     <View style={styles.root}>
-      <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets keyboardDismissMode="on-drag">
         {/* 配色方案 */}
         <Text style={styles.sectionTitle}>🎨 配色方案</Text>
         <Text style={styles.sectionDesc}>点击切换，立即生效并记住你的选择。当前：{THEME_OPTIONS.find(t => t.key === themeKey)?.name || '曜黑金'}</Text>

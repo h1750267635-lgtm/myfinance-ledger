@@ -10,6 +10,7 @@ import { theme } from '../theme';
 import { useThemedStyles } from '../appearance';
 import { showDialog } from '../components/AppDialog';
 import { showToast } from '../components/AppToast';
+import { ModalKeyboardAvoid } from '../components/ModalKeyboardAvoid';
 import { parseAmount, sanitizeAmountInput, money } from '../format';
 import {
   Transaction, Account, Ledger, Category, ParsedTransaction,
@@ -637,7 +638,7 @@ export default function HomeScreen() {
 
   return (
     <View style={styles.root}>
-      <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets keyboardDismissMode="on-drag">
         <View style={styles.header}>
           <Text style={styles.headerLabel}>本月结余</Text>
           {/* 金额固定用 headerAmount（浅金）——深色 headerBg 上高对比，不再出现与背景同色导致“空白” */}
@@ -773,8 +774,9 @@ export default function HomeScreen() {
 
       {/* 账本 添加/重命名 弹窗（跨平台，不依赖 iOS 专有的 Alert.prompt） */}
       <Modal visible={!!ledgerDialog} transparent animationType="fade" onRequestClose={() => setLedgerDialog(null)}>
-        <View style={styles.modalMask}>
-          <View style={styles.modalBox}>
+        <ModalKeyboardAvoid>
+          <View style={styles.modalMask}>
+            <ScrollView style={styles.modalBox} contentContainerStyle={styles.modalContent} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
             <Text style={styles.modalTitle}>{ledgerDialog?.mode === 'add' ? '添加账本' : '重命名账本'}</Text>
             <TextInput
               style={styles.splitInput}
@@ -788,14 +790,16 @@ export default function HomeScreen() {
               <TouchableOpacity style={styles.modalCancel} onPress={() => setLedgerDialog(null)}><Text style={styles.modalCancelText}>取消</Text></TouchableOpacity>
               <TouchableOpacity style={styles.modalOk} onPress={submitLedgerDialog}><Text style={styles.modalOkText}>保存</Text></TouchableOpacity>
             </View>
+          </ScrollView>
           </View>
-        </View>
+        </ModalKeyboardAvoid>
       </Modal>
 
       {/* 一句话多笔 */}
       <Modal visible={showSplit} animationType="slide" transparent onRequestClose={() => setShowSplit(false)}>
-        <View style={styles.modalMask}>
-          <View style={styles.modalBox}>
+        <ModalKeyboardAvoid>
+          <View style={styles.modalMask}>
+            <ScrollView style={styles.modalBox} contentContainerStyle={styles.modalContent} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
             <Text style={styles.modalTitle}>✨ 一句话记多笔</Text>
             <Text style={styles.modalHint}>例如：午餐30 打车15 今天发工资5000</Text>
             <TextInput style={styles.splitInput} value={splitText} onChangeText={setSplitText}
@@ -817,14 +821,16 @@ export default function HomeScreen() {
                 <TouchableOpacity style={styles.modalOk} onPress={doSplit} disabled={splitting}><Text style={styles.modalOkText}>AI 拆分</Text></TouchableOpacity>
               )}
             </View>
+          </ScrollView>
           </View>
-        </View>
+        </ModalKeyboardAvoid>
       </Modal>
 
       {/* AI 指令：记账 / 添加银行卡 / 添加账户 / 添加账本 / 删除（删除先确认） */}
       <Modal visible={showAI} animationType="slide" transparent onRequestClose={resetAIDialog}>
-        <View style={styles.modalMask}>
-          <View style={styles.modalBox}>
+        <ModalKeyboardAvoid>
+          <View style={styles.modalMask}>
+            <ScrollView style={styles.modalBox} contentContainerStyle={styles.modalContent} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
             <Text style={styles.modalTitle}>🤖 AI 指令</Text>
             <Text style={styles.modalHint}>
               可记账、添加银行卡/账户/账本；删除前会先弹确认。{'\n'}
@@ -859,14 +865,16 @@ export default function HomeScreen() {
                 <TouchableOpacity style={styles.modalOk} onPress={runAICommand} disabled={aiBusy}><Text style={styles.modalOkText}>AI 识别</Text></TouchableOpacity>
               )}
             </View>
+          </ScrollView>
           </View>
-        </View>
+        </ModalKeyboardAvoid>
       </Modal>
 
       {/* 截图识别预览与确认（多卡/不全时用户选择补录） */}
       <Modal visible={!!draft} animationType="slide" transparent onRequestClose={cancelDraft}>
-        <View style={styles.modalMask}>
-          <View style={styles.modalBox}>
+        <ModalKeyboardAvoid>
+          <View style={styles.modalMask}>
+            <ScrollView style={styles.modalBox} contentContainerStyle={styles.modalContent} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
             <Text style={styles.modalTitle}>📷 截图识别确认</Text>
             <Text style={styles.modalHint}>请核对后再落账，信息不全不会自动扣款；这张截图会随账单保存，可在账单详情里查看</Text>
             <View style={styles.draftRow}><Text style={styles.draftLabel}>商户</Text>
@@ -891,8 +899,9 @@ export default function HomeScreen() {
                 <Text style={styles.modalOkText}>{confirming ? '落账中…' : '确认落账'}</Text>
               </TouchableOpacity>
             </View>
+          </ScrollView>
           </View>
-        </View>
+        </ModalKeyboardAvoid>
       </Modal>
 
       {/* 成功卡片 */}
@@ -964,7 +973,8 @@ const makeStyles = () => StyleSheet.create({
   txAmount: { fontSize: 15, fontWeight: '700' },
   empty: { textAlign: 'center', color: theme.textSub, padding: 30, fontSize: 13 },
   modalMask: { flex: 1, backgroundColor: '#0008', justifyContent: 'flex-end' },
-  modalBox: { backgroundColor: theme.card, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20, maxHeight: '85%' },
+  modalBox: { backgroundColor: theme.card, borderTopLeftRadius: 20, borderTopRightRadius: 20, maxHeight: '85%' },
+  modalContent: { padding: 20 },
   modalTitle: { fontSize: 18, fontWeight: '800', color: theme.text, marginBottom: 6 },
   modalHint: { fontSize: 12, color: theme.textSub, marginBottom: 12 },
   splitInput: { borderWidth: 1, borderColor: theme.border, borderRadius: 12, padding: 12, minHeight: 80, color: theme.text, textAlignVertical: 'top' },

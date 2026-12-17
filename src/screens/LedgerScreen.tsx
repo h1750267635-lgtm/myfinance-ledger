@@ -10,6 +10,7 @@ import { theme } from '../theme';
 import { AccountIcon } from '../components/AppIcon';
 import { useThemedStyles } from '../appearance';
 import { showDialog } from '../components/AppDialog';
+import { ModalKeyboardAvoid } from '../components/ModalKeyboardAvoid';
 import { Account, Ledger } from '../types';
 import {
   getAccounts, addAccount, deleteAccount, accountLabel,
@@ -131,8 +132,9 @@ export default function LedgerScreen() {
 
       {/* 新增账户 */}
       <Modal visible={showAddAccount} transparent animationType="slide" onRequestClose={() => setShowAddAccount(false)}>
-        <View style={styles.modalMask}>
-          <View style={styles.modalBox}>
+        <ModalKeyboardAvoid>
+          <View style={styles.modalMask}>
+            <ScrollView style={styles.modalBox} contentContainerStyle={styles.modalContent} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
             <Text style={styles.modalTitle}>新增资产账户</Text>
             <TouchableOpacity style={styles.bankToggle} onPress={() => setIsBank(!isBank)}>
               <Text style={styles.bankToggleText}>{isBank ? '🏦 银行卡 ✓' : '💵 普通账户（点此切换为银行卡）'}</Text>
@@ -152,22 +154,25 @@ export default function LedgerScreen() {
               <TouchableOpacity style={styles.cancelBtn} onPress={() => setShowAddAccount(false)}><Text style={styles.cancelText}>取消</Text></TouchableOpacity>
               <TouchableOpacity style={styles.okBtn} onPress={createAccount}><Text style={styles.okText}>保存</Text></TouchableOpacity>
             </View>
+          </ScrollView>
           </View>
-        </View>
+        </ModalKeyboardAvoid>
       </Modal>
 
       {/* 新增账本 */}
       <Modal visible={showAddLedger} transparent animationType="slide" onRequestClose={() => setShowAddLedger(false)}>
-        <View style={styles.modalMask}>
-          <View style={styles.modalBox}>
+        <ModalKeyboardAvoid>
+          <View style={styles.modalMask}>
+            <ScrollView style={styles.modalBox} contentContainerStyle={styles.modalContent} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
             <Text style={styles.modalTitle}>新增账本</Text>
             <TextInput style={styles.input} value={ledName} onChangeText={setLedName} placeholderTextColor={theme.textSub} placeholder="账本名称，如 旅行基金" />
             <View style={styles.modalActions}>
               <TouchableOpacity style={styles.cancelBtn} onPress={() => setShowAddLedger(false)}><Text style={styles.cancelText}>取消</Text></TouchableOpacity>
               <TouchableOpacity style={styles.okBtn} onPress={createLedger}><Text style={styles.okText}>保存</Text></TouchableOpacity>
             </View>
+          </ScrollView>
           </View>
-        </View>
+        </ModalKeyboardAvoid>
       </Modal>
     </View>
   );
@@ -194,7 +199,8 @@ const makeStyles = () => StyleSheet.create({
   ledgerBadge: { fontSize: 11, color: theme.textSub, backgroundColor: theme.bg, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10 },
   tip: { textAlign: 'center', color: theme.textSub, fontSize: 12, marginTop: 16 },
   modalMask: { flex: 1, backgroundColor: '#0008', justifyContent: 'flex-end' },
-  modalBox: { backgroundColor: theme.card, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20 },
+  modalBox: { backgroundColor: theme.card, borderTopLeftRadius: 20, borderTopRightRadius: 20, maxHeight: '85%' },
+  modalContent: { padding: 20 },
   modalTitle: { fontSize: 18, fontWeight: '800', color: theme.text, marginBottom: 14 },
   input: { borderWidth: 1, borderColor: theme.border, borderRadius: 12, padding: 12, marginBottom: 12, color: theme.text },
   bankToggle: { backgroundColor: theme.primaryLight, borderRadius: 10, padding: 12, marginBottom: 12 },

@@ -3,6 +3,7 @@ import { feedbackFor } from '../src/feedbackPolicy';
 import { canAutoBookScreenshot, buildScreenshotTransaction } from '../src/screenshotFlow';
 import { buildSeamlessGuide, androidVersionName } from '../src/seamlessGuideText';
 import { DOT_MASKS, categoryDotMask, accountDotMask, DOT_FALLBACK } from '../src/components/dotMasks';
+import { modalKeyboardBehavior } from '../src/keyboardPolicy';
 import type { ReceiptDraft } from '../src/types';
 
 const draft = (over: Partial<ReceiptDraft> = {}): ReceiptDraft => ({
@@ -117,5 +118,15 @@ describe('点阵图标数据：7×7 字符画完整合法', () => {
     expect(accountDotMask('bank', '工商银行储蓄卡尾号7599')).toBe(accountDotMask(undefined, '某银行'));
     expect(accountDotMask('bank', 'X')).not.toBe(accountDotMask('wallet', '支付宝'));
     expect(accountDotMask('cash', '现金')).not.toBe(accountDotMask('wallet', '微信'));
+  });
+});
+
+describe('键盘避让策略：弹层只在 iOS 叠加 padding（Android 交给 adjustResize）', () => {
+  it('iOS 用 padding', () => {
+    expect(modalKeyboardBehavior('ios')).toBe('padding');
+  });
+  it('Android / web 不叠加 KeyboardAvoidingView（避免与 adjustResize 双重位移）', () => {
+    expect(modalKeyboardBehavior('android')).toBeUndefined();
+    expect(modalKeyboardBehavior('web')).toBeUndefined();
   });
 });
