@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""生成「我的记账」图标全套尺寸（方案 B：深墨绿 + 金色，钱包/硬币/叶子）
+"""生成「我的记账」图标全套尺寸（方案：暖橙渐变背景 + 一本带 ¥ 的账本 + 书签）
 纯 PIL 程序化绘制，不依赖外部模型。
 用法: python scripts/gen_icons.py
 """
@@ -8,12 +8,19 @@ from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-BG_TOP = (27, 67, 50)      # #1B4332 深墨绿
-BG_BOT = (16, 44, 33)
-GOLD = (212, 175, 55)      # #D4AF37
-GOLD_LIGHT = (243, 212, 122)
-GOLD_DARK = (166, 133, 33)
-CREAM = (246, 241, 228)
+# 配色
+BG_TOP = (255, 176, 64)       # #FFB040
+BG_BOT = (243, 94, 40)        # #F35E28
+COVER = (217, 66, 38)         # #D94226 封面（红橙）
+COVER_LIGHT = (240, 106, 70)  # #F06A46
+SPINE = (176, 48, 26)         # #B0301A 书脊
+PAGES = (255, 246, 230)       # #FFF6E6 书页
+PAGES_LINE = (228, 206, 170)  # 书页纹理线
+GOLD = (255, 224, 150)        # #FFE096 ¥ 与描边
+GOLD_DEEP = (245, 196, 96)    # 书脊饰带
+RIBBON = (36, 166, 154)       # #24A69A 书签
+RIBBON_LIGHT = (96, 214, 200)
+SHADOW = (80, 26, 10)
 
 
 def rounded_mask(size, radius):
@@ -24,10 +31,10 @@ def rounded_mask(size, radius):
 
 
 def draw_icon(size=1024):
-    S = size
+    # 2x 超采样后缩回，边缘更平滑
+    S = size * 2
     img = Image.new('RGB', (S, S), BG_TOP)
     px = img.load()
-    # 垂直渐变背景
     for y in range(S):
         t = y / (S - 1)
         c = tuple(int(BG_TOP[i] * (1 - t) + BG_BOT[i] * t) for i in range(3))
@@ -35,104 +42,92 @@ def draw_icon(size=1024):
             px[x, y] = c
     # 左上柔光
     glow = Image.new('RGBA', (S, S), (0, 0, 0, 0))
-    gd = ImageDraw.Draw(glow)
-    gd.ellipse([-S * 0.25, -S * 0.25, S * 0.75, S * 0.75], fill=(255, 255, 255, 26))
+    ImageDraw.Draw(glow).ellipse([-S * 0.30, -S * 0.30, S * 0.72, S * 0.72], fill=(255, 255, 255, 34))
     glow = glow.filter(ImageFilter.GaussianBlur(S * 0.09))
     img = Image.alpha_composite(img.convert('RGBA'), glow)
+
+    def P(v):
+        return int(v * S)
+
+    def rline(d, pts, fill, width, cap=True):
+        """粗线 + 圆头圆角"""
+        w = int(width)
+        d.line([(P(x), P(y)) for x, y in pts], fill=fill, width=w, joint='curve')
+        if cap:
+            r = w / 2.0
+            for x, y in pts:
+                d.ellipse([P(x) - r, P(y) - r, P(x) + r, P(y) + r], fill=fill)
 
     layer = Image.new('RGBA', (S, S), (0, 0, 0, 0))
     d = ImageDraw.Draw(layer)
 
-    def P(px_):
-        return int(px_ * S)
-
-    # ---------- 钱包主体（金色，圆角） ----------
-    wx0, wy0, wx1, wy1 = 0.20, 0.32, 0.80, 0.72
-    wallet = Image.new('RGBA', (S, S), (0, 0, 0, 0))
-    wd = ImageDraw.Draw(wallet)
-    # 阴影
-    wd.rounded_rectangle([P(wx0), P(wy0) + P(0.018), P(wx1), P(wy1) + P(0.018)],
-                         radius=P(0.075), fill=(0, 0, 0, 90))
-    wallet = wallet.filter(ImageFilter.GaussianBlur(P(0.012)))
-    layer = Image.alpha_composite(layer, wallet)
-    d = ImageDraw.Draw(layer)
-
-    # 钱包分层（上盖浅金、下部深金）
-    d.rounded_rectangle([P(wx0), P(wy0), P(wx1), P(wy1)], radius=P(0.075), fill=GOLD)
-    # 高光带
-    d.rounded_rectangle([P(wx0 + 0.012), P(wy0 + 0.012), P(wx1 - 0.012), P(wy0 + 0.11)],
-                        radius=P(0.05), fill=GOLD_LIGHT)
-    # 底部阴影带
-    d.rounded_rectangle([P(wx0 + 0.012), P(wy1 - 0.10), P(wx1 - 0.012), P(wy1 - 0.012)],
-                        radius=P(0.05), fill=GOLD_DARK)
-    # 钱包搭扣（右侧小圆角 + 圆点）
-    d.rounded_rectangle([P(0.58), P(0.44), P(0.86), P(0.60)], radius=P(0.06), fill=GOLD_DARK)
-    d.rounded_rectangle([P(0.58), P(0.44), P(0.86), P(0.575)], radius=P(0.06), fill=GOLD)
-    d.ellipse([P(0.775), P(0.495), P(0.825), P(0.545)], fill=BG_BOT)
-
-    # ---------- 硬币（右上，叠在钱包角上） ----------
-    cx, cy, cr = 0.735, 0.265, 0.105
-    # 硬币阴影
+    # ---------- 底下投下的柔和阴影 ----------
     sh = Image.new('RGBA', (S, S), (0, 0, 0, 0))
-    ImageDraw.Draw(sh).ellipse([P(cx - cr), P(cy - cr), P(cx + cr), P(cy + cr)], fill=(0, 0, 0, 110))
-    sh = sh.filter(ImageFilter.GaussianBlur(P(0.012)))
+    sd = ImageDraw.Draw(sh)
+    sd.rounded_rectangle([P(0.150), P(0.205) + P(0.026), P(0.810), P(0.835) + P(0.026)],
+                         radius=P(0.05), fill=(SHADOW[0], SHADOW[1], SHADOW[2], 120))
+    sh = sh.filter(ImageFilter.GaussianBlur(P(0.018)))
     layer = Image.alpha_composite(layer, sh)
     d = ImageDraw.Draw(layer)
-    d.ellipse([P(cx - cr), P(cy - cr), P(cx + cr), P(cy + cr)], fill=GOLD)
-    d.ellipse([P(cx - cr + 0.018), P(cy - cr + 0.018), P(cx + cr - 0.018), P(cy + cr - 0.018)], fill=GOLD_LIGHT)
-    d.ellipse([P(cx - cr + 0.030), P(cy - cr + 0.030), P(cx + cr - 0.030), P(cy + cr - 0.030)], fill=GOLD)
-    # 硬币上的 ¥ 符号（用线条画，避免字体依赖）
-    sym = Image.new('RGBA', (S, S), (0, 0, 0, 0))
-    sd = ImageDraw.Draw(sym)
-    lw = max(2, int(S * 0.014))
-    # ¥: 两条斜线 + 横线
-    sd.line([P(cx - 0.045), P(cy - 0.050), P(cx), P(cy + 0.010)], fill=GOLD_LIGHT, width=lw)
-    sd.line([P(cx + 0.045), P(cy - 0.050), P(cx), P(cy + 0.010)], fill=GOLD_LIGHT, width=lw)
-    sd.line([P(cx), P(cy + 0.010), P(cx), P(cy + 0.058)], fill=GOLD_LIGHT, width=lw)
-    sd.line([P(cx - 0.040), P(cy + 0.020), P(cx + 0.040), P(cy + 0.020)], fill=GOLD_LIGHT, width=lw)
-    sd.line([P(cx - 0.040), P(cy + 0.040), P(cx + 0.040), P(cy + 0.040)], fill=GOLD_LIGHT, width=lw)
-    layer = Image.alpha_composite(layer, sym)
 
-    # ---------- 叶子（左下两片，金色） ----------
-    def leaf(px_, py_, angle_deg, length, width, color=(212, 175, 55, 255)):
-        """画一片叶子：由两个圆弧组成的尖叶。"""
-        leafimg = Image.new('RGBA', (S, S), (0, 0, 0, 0))
-        ld = ImageDraw.Draw(leafimg)
-        # 在本地坐标画叶子（水平向右为长轴），再旋转
-        L = int(length * S)
-        W = int(width * S)
-        pts = []
-        for i in range(0, 181, 6):
-            t = math.radians(i)
-            pts.append((L * 0.5 - math.cos(t) * L * 0.5, math.sin(t) * W * 0.5))
-        for i in range(0, 181, 6):
-            t = math.radians(i)
-            pts.append((L * 0.5 + math.cos(t) * L * 0.5, -math.sin(t) * W * 0.5))
-        ox, oy = px_ * S, py_ * S
-        rot = math.radians(angle_deg)
-        rp = [(ox + x * math.cos(rot) - y * math.sin(rot), oy + x * math.sin(rot) + y * math.cos(rot)) for x, y in pts]
-        ld.polygon(rp, fill=color)
-        return leafimg
+    # ---------- 书签（从书里垂出来） ----------
+    rx0, rx1 = 0.602, 0.662
+    rmid = (rx0 + rx1) / 2
+    d.polygon([(P(rx0), P(0.52)), (P(rx1), P(0.52)), (P(rx1), P(0.862)),
+               (P(rmid), P(0.900)), (P(rx0), P(0.862))], fill=RIBBON)
+    d.rectangle([P(0.618), P(0.52), P(0.640), P(0.874)], fill=RIBBON_LIGHT)
 
-    # 两片叶子：从钱包左下探出
-    for (px_, py_, ang, ln, wd, col) in [
-        (0.155, 0.665, -32, 0.20, 0.095, (212, 175, 55, 255)),
-        (0.165, 0.690, -68, 0.17, 0.080, (243, 212, 122, 255)),
-        (0.150, 0.700, -8, 0.15, 0.070, (166, 133, 33, 255)),
-    ]:
-        lf = leaf(px_, py_, ang, ln, wd, col)
-        layer = Image.alpha_composite(layer, lf)
+    # ---------- 书页（右侧/底部露出一圈） ----------
+    d.rounded_rectangle([P(0.196), P(0.208), P(0.808), P(0.828)], radius=P(0.040), fill=PAGES)
+    # 书页纹理（底部 2 条、右侧 1 条）
+    for yy in (0.800, 0.812):
+        d.line([P(0.230), P(yy), P(0.790), P(yy)], fill=PAGES_LINE, width=P(0.007))
+    d.line([P(0.790), P(0.240), P(0.790), P(0.800)], fill=PAGES_LINE, width=P(0.007))
 
-    # 叶子叶脉
+    # ---------- 书脊（深色，左侧露出） ----------
+    d.rounded_rectangle([P(0.150), P(0.185), P(0.270), P(0.800)], radius=P(0.045), fill=SPINE)
+    # 书脊饰带（两条金色）
+    for yy in (0.290, 0.520):
+        d.rounded_rectangle([P(0.150), P(yy), P(0.222), P(yy + 0.034)], radius=P(0.010), fill=GOLD_DEEP)
+
+    # ---------- 封面 ----------
+    d.rounded_rectangle([P(0.212), P(0.185), P(0.778), P(0.800)], radius=P(0.045), fill=COVER)
+    # 封面顶部高光
+    hl = Image.new('RGBA', (S, S), (0, 0, 0, 0))
+    ImageDraw.Draw(hl).rounded_rectangle([P(0.222), P(0.193), P(0.768), P(0.300)],
+                                         radius=P(0.038), fill=(255, 255, 255, 26))
+    layer = Image.alpha_composite(layer, hl)
     d = ImageDraw.Draw(layer)
-    for (x1, y1, x2, y2) in [
-        (0.185, 0.660, 0.335, 0.625),
-        (0.185, 0.682, 0.305, 0.700),
-    ]:
-        d.line([P(x1), P(y1), P(x2), P(y2)], fill=BG_BOT, width=max(2, int(S * 0.009)))
+    # 封面内描边（细金线）
+    d.rounded_rectangle([P(0.243), P(0.214), P(0.747), P(0.772)], radius=P(0.032),
+                        outline=(GOLD[0], GOLD[1], GOLD[2], 165), width=P(0.0075))
 
+    # ---------- 封面上的 ¥ ----------
+    cx = 0.495
+    lw = 0.034
+    rline(d, [(cx - 0.090, 0.325), (cx, 0.470)], GOLD, P(lw))
+    rline(d, [(cx + 0.090, 0.325), (cx, 0.470)], GOLD, P(lw))
+    rline(d, [(cx, 0.470), (cx, 0.655)], GOLD, P(lw))
+    rline(d, [(cx - 0.084, 0.512), (cx + 0.084, 0.512)], GOLD, P(lw))
+    rline(d, [(cx - 0.084, 0.575), (cx + 0.084, 0.575)], GOLD, P(lw))
+
+    # ---------- 小星光（右上、左下） ----------
+    def sparkle(px_, py_, r, color=(255, 250, 225, 235)):
+        pts = []
+        for i in range(8):
+            ang = math.radians(i * 45 - 90)
+            rr = r if i % 2 == 0 else r * 0.34
+            pts.append((P(px_ + math.cos(ang) * rr), P(py_ + math.sin(ang) * rr)))
+        d.polygon(pts, fill=color)
+
+    sparkle(0.845, 0.225, 0.030)
+    sparkle(0.900, 0.330, 0.017, (255, 250, 225, 190))
+    sparkle(0.135, 0.150, 0.015, (255, 250, 225, 190))
+
+    # 轻微倾斜，让图标更有活力
+    layer = layer.rotate(-6, resample=Image.BICUBIC, center=(S / 2, S / 2))
     img = Image.alpha_composite(img, layer)
-    return img.convert('RGB')
+    return img.convert('RGB').resize((size, size), Image.LANCZOS)
 
 
 def main():
@@ -142,7 +137,7 @@ def main():
     master.save(master_path, 'PNG')
     print('master:', master_path)
 
-    # iOS AppIcon 尺寸
+    # iOS AppIcon 尺寸（无 alpha、无圆角，系统自己裁）
     ios_dir = os.path.join(ROOT, 'ios', 'MyFinanceLedger', 'Images.xcassets', 'AppIcon.appiconset')
     os.makedirs(ios_dir, exist_ok=True)
     sizes = {
@@ -169,10 +164,9 @@ def main():
         sq = master.resize((px, px), Image.LANCZOS)
         sq.save(os.path.join(d, 'ic_launcher.png'), 'PNG')
         # round: 圆形裁切
-        from PIL import ImageDraw as ID
         rnd = sq.convert('RGBA')
         mask = Image.new('L', (px, px), 0)
-        ID.Draw(mask).ellipse([0, 0, px - 1, px - 1], fill=255)
+        ImageDraw.Draw(mask).ellipse([0, 0, px - 1, px - 1], fill=255)
         rnd.putalpha(mask)
         rnd.save(os.path.join(d, 'ic_launcher_round.png'), 'PNG')
     print('Android icons written:', len(android_sizes))
