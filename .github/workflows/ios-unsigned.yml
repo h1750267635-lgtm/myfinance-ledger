@@ -1,0 +1,83 @@
+# 免费「云 Mac」路线：GitHub Actions 的 macOS 运行器编译 iOS → 产出未签名 .ipa
+# 用法：把项目推到 GitHub（建议 public 仓库）→ Actions 页手动运行 "iOS unsigned IPA" → 下载 artifact
+#       → 在 Windows 用 Sideloadly + 免费 Apple ID 签名安装（见 README 的 iOS 章节）
+# 如果 WITH_SHORTCUT=1 编译报错：把下面 env 的 '1' 改成 '0' 再跑（先出基础包，不含快捷指令动作）
+name: iOS unsigned IPA
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    # 注意：macos-latest 目前指向 macOS 26 arm64 镜像，容量紧张时排队 15 分钟后会被系统取消；
+    # macos-15 镜像自带 Xcode 26.0.1–26.3，Runner 更容易抢到（RN 0.89 要求 Xcode >= 26.0、Node >= 22.13）。
+    runs-on: macos-15
+    timeout-minutes: 90
+    env:
+      WITH_SHORTCUT: '1'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Select Xcode 26
+        run: |
+          set -e
+          ls -d /Applications/Xcode*.app
+          XCODE_APP="$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)"
+          if [ -z "$XCODE_APP" ]; then echo "No Xcode 26 image found"; exit 1; fi
+          sudo xcode-select -s "$XCODE_APP"
+          xcodebuild -version
+
+      - name: Show toolchain
+        run: |
+          node -v
+          xcodebuild -version
+          pod --version || true
+
+      - name: Install JS deps
+        run: npm ci
+
+      - name: CocoaPods install
+        run: |
+          if ! command -v pod >/dev/null 2>&1; then
+            brew install cocoapods || sudo gem install cocoapods
+          fi
+          cd ios && pod install
+
+      - name: Add native module files to Xcode target
+        run: ruby scripts/ios-add-native-files.rb
+
+      - name: Build unsigned archive
+        run: |
+          set -o pipefail
+          mkdir -p build-ios
+          xcodebuild \
+            -workspace ios/MyFinanceLedger.xcworkspace \
+            -scheme MyFinanceLedger \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$PWD/build-ios/MyFinanceLedger.xcarchive" \
+            archive \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" CODE_SIGN_ENTITLEMENTS="" \
+            | tee build-ios/xcodebuild.log | tail -80
+
+      - name: Package unsigned IPA
+        run: |
+          APP="build-ios/MyFinanceLedger.xcarchive/Products/Applications/MyFinanceLedger.app"
+          test -d "$APP"
+          rm -rf build-ios/Payload && mkdir -p build-ios/Payload
+          cp -R "$APP" build-ios/Payload/
+          (cd build-ios && zip -qry MyFinanceLedger-unsigned.ipa Payload)
+          ls -lh build-ios/MyFinanceLedger-unsigned.ipa
+          shasum -a 256 build-ios/MyFinanceLedger-unsigned.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MyFinanceLedger-unsigned-ipa
+          path: build-ios/MyFinanceLedger-unsigned.ipa
+          if-no-files-found: error

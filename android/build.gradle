@@ -1,0 +1,38 @@
+buildscript {
+    ext {
+        buildToolsVersion = "36.0.0"
+        minSdkVersion = 24
+        compileSdkVersion = 36
+        targetSdkVersion = 36
+        ndkVersion = "28.2.13676358"
+        kotlinVersion = "2.3.21"
+    }
+    repositories {
+        google()
+        mavenCentral()
+    }
+    dependencies {
+        classpath("com.android.tools.build:gradle")
+        classpath("com.facebook.react:react-native-gradle-plugin")
+        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin")
+    }
+}
+
+// 统一各模块（含旧版三方库如 react-native-audio-recorder-player）的 Kotlin JVM target 为 17，
+// 避免出现 "Inconsistent JVM-target compatibility ... (17) and (1.8)" 的构建失败。
+// 同时把第三方库的 compileSdk 提升到 36，满足 RN 0.89 fbjni 的要求。
+subprojects { sub ->
+    sub.tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach {
+        kotlinOptions {
+            jvmTarget = "17"
+        }
+    }
+    sub.plugins.withId('com.android.library') {
+        sub.extensions.configure('android') { ext ->
+            try { ext.compileSdk = 36 } catch (e) { }
+            try { ext.compileSdkVersion = 36 } catch (e) { }
+        }
+    }
+}
+
+apply plugin: "com.facebook.react.rootproject"
