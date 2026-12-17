@@ -10,6 +10,7 @@ import { theme, THEME_OPTIONS } from '../theme';
 import { useThemedStyles, useAppearance, ICON_STYLE_OPTIONS } from '../appearance';
 import { showDialog } from '../components/AppDialog';
 import { showToast } from '../components/AppToast';
+import { ScreenKeyboardAvoid } from '../components/KeyboardAvoid';
 import { CategoryIcon } from '../components/AppIcon';
 import { showIslandAnalyzing, showIslandSuccess, hideIsland } from '../components/DynamicIsland';
 import { AppSettings } from '../types';
@@ -99,6 +100,7 @@ export default function SettingsScreen() {
 
   return (
     <View style={styles.root}>
+      <ScreenKeyboardAvoid>
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets keyboardDismissMode="on-drag">
         {/* 配色方案 */}
         <Text style={styles.sectionTitle}>🎨 配色方案</Text>
@@ -344,6 +346,7 @@ export default function SettingsScreen() {
           </TouchableOpacity>
         </View>
       </ScrollView>
+      </ScreenKeyboardAvoid>
     </View>
   );
 }

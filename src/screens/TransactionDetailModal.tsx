@@ -6,7 +6,7 @@
 // - 全部样式走 makeStyles + useThemedStyles，主题/图标风格切换时同步更新
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  View, Text, ScrollView, TextInput, TouchableOpacity, StyleSheet, Modal, Image, Switch, Pressable,
+  View, Text, ScrollView, TextInput, TouchableOpacity, StyleSheet, Modal, Image, Switch, Pressable, Keyboard,
 } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { launchImageLibrary } from 'react-native-image-picker';
@@ -22,7 +22,7 @@ import { showToast } from '../components/AppToast';
 import { formatDate } from '../aiCommands';
 import { parseAmount, sanitizeAmountInput, money } from '../format';
 import { saveReceiptImage, deleteReceiptImage } from '../receiptStore';
-import { ModalKeyboardAvoid } from '../components/ModalKeyboardAvoid';
+import { ModalKeyboardAvoid, ScreenKeyboardAvoid } from '../components/KeyboardAvoid';
 
 interface Props {
   tx: Transaction | null;
@@ -212,6 +212,7 @@ export default function TransactionDetailModal({ tx, visible, onClose, onChanged
     if (await persist({ ledgerId: l.id })) saved.current.ledgerId = l.id;
   }
   function openTimeSheet() {
+    Keyboard.dismiss();
     setTimeDate(formatDate(ts));
     setTimeTime(hhmm(ts));
     setTimeError('');
@@ -231,6 +232,7 @@ export default function TransactionDetailModal({ tx, visible, onClose, onChanged
     else setTs(prev);
   }
   function openTagsSheet() {
+    Keyboard.dismiss();
     setTagsDraft(tags.slice());
     setTagInput('');
     setSheet('tags');
@@ -311,6 +313,7 @@ export default function TransactionDetailModal({ tx, visible, onClose, onChanged
             </TouchableOpacity>
           </View>
 
+          <ScreenKeyboardAvoid>
           <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} automaticallyAdjustKeyboardInsets keyboardDismissMode="on-drag">
             {isTransfer ? (
               <>
@@ -373,7 +376,7 @@ export default function TransactionDetailModal({ tx, visible, onClose, onChanged
                   </View>
                   {!!amountError && <Text style={styles.errText}>{amountError}</Text>}
                   <View style={styles.divider} />
-                  <TouchableOpacity style={styles.row} onPress={() => setSheet('category')} activeOpacity={0.6}>
+                  <TouchableOpacity style={styles.row} onPress={() => { Keyboard.dismiss(); setSheet('category'); }} activeOpacity={0.6}>
                     <Text style={styles.rowLabel}>分类</Text>
                     <View style={styles.rowValueWrap}>
                       <CategoryIcon name={category} emoji={catEmoji} size={20} />
@@ -427,7 +430,7 @@ export default function TransactionDetailModal({ tx, visible, onClose, onChanged
                     </View>
                   </TouchableOpacity>
                   <View style={styles.divider} />
-                  <TouchableOpacity style={styles.row} onPress={() => setSheet('account')} activeOpacity={0.6}>
+                  <TouchableOpacity style={styles.row} onPress={() => { Keyboard.dismiss(); setSheet('account'); }} activeOpacity={0.6}>
                     <Text style={styles.rowLabel}>付款账户</Text>
                     <View style={styles.rowValueWrap}>
                       {acc ? <AccountIcon account={acc} size={18} /> : null}
@@ -436,7 +439,7 @@ export default function TransactionDetailModal({ tx, visible, onClose, onChanged
                     </View>
                   </TouchableOpacity>
                   <View style={styles.divider} />
-                  <TouchableOpacity style={styles.row} onPress={() => setSheet('ledger')} activeOpacity={0.6}>
+                  <TouchableOpacity style={styles.row} onPress={() => { Keyboard.dismiss(); setSheet('ledger'); }} activeOpacity={0.6}>
                     <Text style={styles.rowLabel}>所属账本</Text>
                     <View style={styles.rowValueWrap}>
                       <Text style={styles.ledgerEmoji}>{ledger?.icon || '📒'}</Text>
@@ -503,6 +506,7 @@ export default function TransactionDetailModal({ tx, visible, onClose, onChanged
             )}
             <View style={{ height: 24 }} />
           </ScrollView>
+          </ScreenKeyboardAvoid>
         </View>
 
         {/* ---- 分类选择 ---- */}

@@ -10,7 +10,7 @@ import { theme } from '../theme';
 import { AccountIcon } from '../components/AppIcon';
 import { useThemedStyles } from '../appearance';
 import { showDialog } from '../components/AppDialog';
-import { ModalKeyboardAvoid } from '../components/ModalKeyboardAvoid';
+import { ModalKeyboardAvoid, ScreenKeyboardAvoid } from '../components/KeyboardAvoid';
 import { Account, Ledger } from '../types';
 import {
   getAccounts, addAccount, deleteAccount, accountLabel,
@@ -83,7 +83,7 @@ export default function LedgerScreen() {
 
   return (
     <View style={styles.root}>
-      <ScrollView contentContainerStyle={styles.scroll}>
+      <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
         <View style={styles.assetCard}>
           <Text style={styles.assetLabel}>总资产</Text>
           <Text style={styles.assetAmount}>¥ {totalAssets.toFixed(2)}</Text>
@@ -134,7 +134,8 @@ export default function LedgerScreen() {
       <Modal visible={showAddAccount} transparent animationType="slide" onRequestClose={() => setShowAddAccount(false)}>
         <ModalKeyboardAvoid>
           <View style={styles.modalMask}>
-            <ScrollView style={styles.modalBox} contentContainerStyle={styles.modalContent} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+            <View style={styles.modalBox}>
+            <ScrollView contentContainerStyle={styles.modalContent} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false}>
             <Text style={styles.modalTitle}>新增资产账户</Text>
             <TouchableOpacity style={styles.bankToggle} onPress={() => setIsBank(!isBank)}>
               <Text style={styles.bankToggleText}>{isBank ? '🏦 银行卡 ✓' : '💵 普通账户（点此切换为银行卡）'}</Text>
@@ -155,6 +156,7 @@ export default function LedgerScreen() {
               <TouchableOpacity style={styles.okBtn} onPress={createAccount}><Text style={styles.okText}>保存</Text></TouchableOpacity>
             </View>
           </ScrollView>
+            </View>
           </View>
         </ModalKeyboardAvoid>
       </Modal>
@@ -163,7 +165,8 @@ export default function LedgerScreen() {
       <Modal visible={showAddLedger} transparent animationType="slide" onRequestClose={() => setShowAddLedger(false)}>
         <ModalKeyboardAvoid>
           <View style={styles.modalMask}>
-            <ScrollView style={styles.modalBox} contentContainerStyle={styles.modalContent} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+            <View style={styles.modalBox}>
+            <ScrollView contentContainerStyle={styles.modalContent} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false}>
             <Text style={styles.modalTitle}>新增账本</Text>
             <TextInput style={styles.input} value={ledName} onChangeText={setLedName} placeholderTextColor={theme.textSub} placeholder="账本名称，如 旅行基金" />
             <View style={styles.modalActions}>
@@ -171,6 +174,7 @@ export default function LedgerScreen() {
               <TouchableOpacity style={styles.okBtn} onPress={createLedger}><Text style={styles.okText}>保存</Text></TouchableOpacity>
             </View>
           </ScrollView>
+            </View>
           </View>
         </ModalKeyboardAvoid>
       </Modal>

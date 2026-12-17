@@ -3,7 +3,7 @@ import { feedbackFor } from '../src/feedbackPolicy';
 import { canAutoBookScreenshot, buildScreenshotTransaction } from '../src/screenshotFlow';
 import { buildSeamlessGuide, androidVersionName } from '../src/seamlessGuideText';
 import { DOT_MASKS, categoryDotMask, accountDotMask, DOT_FALLBACK } from '../src/components/dotMasks';
-import { modalKeyboardBehavior } from '../src/keyboardPolicy';
+import { modalKeyboardBehavior, screenKeyboardBehavior } from '../src/keyboardPolicy';
 import type { ReceiptDraft } from '../src/types';
 
 const draft = (over: Partial<ReceiptDraft> = {}): ReceiptDraft => ({
@@ -121,12 +121,24 @@ describe('点阵图标数据：7×7 字符画完整合法', () => {
   });
 });
 
-describe('键盘避让策略：弹层只在 iOS 叠加 padding（Android 交给 adjustResize）', () => {
-  it('iOS 用 padding', () => {
+describe('键盘避让策略：按平台 / Android API 档位选择避让方式', () => {
+  it('iOS：弹层用 padding；整页 ScrollView 不叠加（交给 automaticallyAdjustKeyboardInsets）', () => {
     expect(modalKeyboardBehavior('ios')).toBe('padding');
+    expect(screenKeyboardBehavior('ios')).toBeUndefined();
   });
-  it('Android / web 不叠加 KeyboardAvoidingView（避免与 adjustResize 双重位移）', () => {
+  it('Android ≤14：都不叠加 KeyboardAvoidingView（交给 adjustResize，避免双重位移）', () => {
     expect(modalKeyboardBehavior('android')).toBeUndefined();
+    expect(modalKeyboardBehavior('android', 34)).toBeUndefined();
+    expect(screenKeyboardBehavior('android', 34)).toBeUndefined();
+  });
+  it('Android 15+（API 35+，edge-to-edge 让 adjustResize 失效）：弹层与整页都用 padding 兜底', () => {
+    expect(modalKeyboardBehavior('android', 35)).toBe('padding');
+    expect(screenKeyboardBehavior('android', 35)).toBe('padding');
+    expect(modalKeyboardBehavior('android', 36)).toBe('padding');
+    expect(screenKeyboardBehavior('android', 36)).toBe('padding');
+  });
+  it('web 不处理', () => {
     expect(modalKeyboardBehavior('web')).toBeUndefined();
+    expect(screenKeyboardBehavior('web')).toBeUndefined();
   });
 });

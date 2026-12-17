@@ -12,7 +12,7 @@ import { theme, categoryColors } from '../theme';
 import { useThemedStyles } from '../appearance';
 import { showDialog } from '../components/AppDialog';
 import { showToast } from '../components/AppToast';
-import { ModalKeyboardAvoid } from '../components/ModalKeyboardAvoid';
+import { ModalKeyboardAvoid, ScreenKeyboardAvoid } from '../components/KeyboardAvoid';
 import { money, percent, parseAmount } from '../format';
 import { Transaction, Budget } from '../types';
 import {
@@ -165,7 +165,7 @@ export default function AnalysisScreen() {
 
   return (
     <View style={styles.root}>
-      <ScrollView contentContainerStyle={styles.scroll}>
+      <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
         <View style={styles.titleRow}>
           <Text style={styles.title}>📊 财务分析</Text>
           <TouchableOpacity style={styles.rangeBtn} onPress={() => setSelectedMonth(selectedMonth === 'all' ? currentMonth : 'all')}>
@@ -305,7 +305,8 @@ export default function AnalysisScreen() {
       <Modal visible={showBudget} transparent animationType="slide" onRequestClose={() => setShowBudget(false)}>
         <ModalKeyboardAvoid>
           <View style={styles.modalMask}>
-            <ScrollView style={styles.modalBox} contentContainerStyle={styles.modalContent} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+            <View style={styles.modalBox}>
+            <ScrollView contentContainerStyle={styles.modalContent} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false}>
             <Text style={styles.modalTitle}>{selY}年{selM}月 预算</Text>
             <TextInput
               style={[styles.input, !!budgetError && styles.inputError]}
@@ -330,6 +331,7 @@ export default function AnalysisScreen() {
               <TouchableOpacity style={styles.okBtn} onPress={saveBudget}><Text style={styles.okText}>保存</Text></TouchableOpacity>
             </View>
           </ScrollView>
+            </View>
           </View>
         </ModalKeyboardAvoid>
       </Modal>
