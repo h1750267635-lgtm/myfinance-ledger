@@ -5,6 +5,7 @@ import {
   ActivityIndicator, Modal, FlatList, Dimensions,
 } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { launchImageLibrary } from 'react-native-image-picker';
 import { theme } from '../theme';
 import { useThemedStyles } from '../appearance';
@@ -43,6 +44,7 @@ const { width: SW } = Dimensions.get('window');
 
 export default function HomeScreen() {
   const styles = useThemedStyles(makeStyles);
+  const insets = useSafeAreaInsets();
   const navigation = useNavigation<any>();
   const [type, setType] = useState<'expense' | 'income'>('expense');
   const [amount, setAmount] = useState('');
@@ -640,7 +642,7 @@ export default function HomeScreen() {
   return (
     <View style={styles.root}>
       <ScreenKeyboardAvoid>
-      <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets keyboardDismissMode="on-drag">
+      <ScrollView contentContainerStyle={[styles.scroll, { paddingTop: insets.top + 16 }]} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets keyboardDismissMode="on-drag">
         <View style={styles.header}>
           <Text style={styles.headerLabel}>本月结余</Text>
           {/* 金额固定用 headerAmount（浅金）——深色 headerBg 上高对比，不再出现与背景同色导致“空白” */}

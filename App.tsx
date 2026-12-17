@@ -8,6 +8,8 @@ import { NavigationContainer, DarkTheme } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { ActivityIndicator, View, Text, StatusBar } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { enableScreens } from 'react-native-screens';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 
 import { initStorage } from './src/storage';
@@ -23,6 +25,11 @@ import { IslandHost } from './src/components/DynamicIsland';
 import { startSeamlessBridge } from './src/seamless';
 
 const Tab = createBottomTabNavigator();
+
+// 关闭 react-native-screens 的原生 Screen 容器：四个 Tab 全是 JS 页面，不需要它；
+// 开着时 RNSScreen 会按系统外观（深色模式）接管状态栏样式，浅色主题下首页会变成白字看不见，
+// 关闭后统一由下面 <StatusBar> 按 App 自己的主题决定深/浅色。
+enableScreens(false);
 
 function Bootstrap() {
   const [ready, setReady] = useState(false);
@@ -124,12 +131,14 @@ export default function App() {
 
   return (
     <AppearanceProvider initialThemeKey={boot.themeKey} initialIconStyle={boot.iconStyle}>
-      <GestureHandlerRootView style={{ flex: 1 }}>
-        <Bootstrap />
-        <DialogHost />
-        <ToastHost />
-        <IslandHost />
-      </GestureHandlerRootView>
+      <SafeAreaProvider>
+        <GestureHandlerRootView style={{ flex: 1 }}>
+          <Bootstrap />
+          <DialogHost />
+          <ToastHost />
+          <IslandHost />
+        </GestureHandlerRootView>
+      </SafeAreaProvider>
     </AppearanceProvider>
   );
 }
